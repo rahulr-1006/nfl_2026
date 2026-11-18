@@ -363,6 +363,31 @@ def middle_ev(opp: MiddleOpportunity, mu: float, sigma: float, stake_a: float = 
 DEFAULT_MAX_LEG_STALENESS = pd.Timedelta(minutes=90)
 
 
+def restrict_to_upcoming_events(df: pd.DataFrame, as_of: datetime) -> pd.DataFrame:
+    """Drop every row of an event that has already kicked off, keeping kept
+    events WHOLE.
+
+    **Why (2026-11-15):** the live middling/steam wrappers applied
+    `upcoming_only` to the finished report, so each monitor tick ran the full
+    per-event scan over all ~890 events in the store -- 2023-24 backfill and
+    every played 2026 game -- to alert on the ~15 still upcoming. That was
+    ~2/3 of a tick's CPU and why the monitor never finished inside its 5-min
+    launchd interval.
+
+    Filters by event, not by row, and decides each event by its FIRST row's
+    `event_start_time` -- the same row `drop_duplicates("event_id")` picks for
+    the report's `event_meta`, which is what the post-hoc `upcoming_only`
+    filtered on. So exactly the events that would have survived survive, with
+    every one of their rows, and per-event logic (staleness, Pinnacle mu)
+    sees the same input as before.
+    """
+    if df.empty:
+        return df
+    kickoff = df.drop_duplicates("event_id").set_index("event_id")["event_start_time"]
+    upcoming = kickoff.index[kickoff > as_of]
+    return df[df["event_id"].isin(upcoming)]
+
+
 def find_middle_opportunities(
     store: PointInTimeStore,
     sigma_margin: float,
@@ -371,6 +396,7 @@ def find_middle_opportunities(
     stake: float = 2.0,
     as_of: datetime | None = None,
     max_leg_staleness: pd.Timedelta | None = DEFAULT_MAX_LEG_STALENESS,
+    only_upcoming: bool = False,
 ) -> pd.DataFrame:
     """One row per game where a real, bettable middle exists right now --
     the top-level live scan this module exists to support, mirroring
@@ -384,6 +410,9 @@ def find_middle_opportunities(
     place) -- Pinnacle itself is not bettable and is used only as the `mu`
     reference via `pinnacle_reference_line`, read from the FULL snapshot
     set for that reason, not the execution-book-restricted subset.
+
+    `only_upcoming=True` is the live path (see `restrict_to_upcoming_events`);
+    the default keeps historical scans over the whole store unchanged.
     """
     as_of = as_of or datetime.now(UTC)
     df = store.read_as_of(as_of)
@@ -391,6 +420,8 @@ def find_middle_opportunities(
         return pd.DataFrame()
 
     df = df[df["market"].isin([Market.SPREAD.value, Market.TOTAL.value])]
+    if only_upcoming:
+        df = restrict_to_upcoming_events(df, as_of)
     if df.empty:
         return pd.DataFrame()
 

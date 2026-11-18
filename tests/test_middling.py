@@ -576,3 +576,36 @@ def test_a_leg_that_stopped_being_quoted_is_dropped(tmp_path):
         as_of=CAPTURE_TIME + timedelta(days=4), max_leg_staleness=None,
     )
     assert len(unbounded) == 1
+
+
+# --- restrict_to_upcoming_events (live pre-filter, 2026-11-15) ---------------
+
+
+def test_restrict_to_upcoming_events_keeps_whole_events_decided_by_first_row():
+    """The live pre-filter must select exactly the events the post-hoc
+    `upcoming_only` on the report would have kept -- decided by each event's
+    FIRST row's kickoff (what `event_meta` uses) -- and keep every row of a
+    kept event, even a row whose own kickoff differs (a re-timed game), so
+    per-event staleness and Pinnacle-mu logic see unchanged input.
+    """
+    from src.backtest.middling import restrict_to_upcoming_events
+
+    as_of = pd.Timestamp("2026-11-15 12:00", tz="UTC")
+    future, past = as_of + pd.Timedelta(days=1), as_of - pd.Timedelta(days=1)
+    df = pd.DataFrame(
+        {
+            "event_id": ["played", "upcoming", "upcoming", "retimed", "retimed"],
+            "event_start_time": [past, future, future, future, past],
+            "line": [1.0, 2.0, 3.0, 4.0, 5.0],
+        }
+    )
+    kept = restrict_to_upcoming_events(df, as_of.to_pydatetime())
+    assert kept["event_id"].tolist() == ["upcoming", "upcoming", "retimed", "retimed"]
+    assert kept["line"].tolist() == [2.0, 3.0, 4.0, 5.0]
+
+
+def test_restrict_to_upcoming_events_empty_frame_passes_through():
+    from src.backtest.middling import restrict_to_upcoming_events
+
+    empty = pd.DataFrame(columns=["event_id", "event_start_time"])
+    assert restrict_to_upcoming_events(empty, datetime.now(UTC)).empty

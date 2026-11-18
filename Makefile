@@ -6,7 +6,8 @@
 	props-service-install props-service-uninstall props-service-status clean shadow-report \
 	data audit sync-arch prereg-score-wk10 mainline-timeseries team-total-scan-once \
 	log-bet clv-report decision-report season-review \
-	opener-dev market-bias-dev prereg-score-opener prereg-score-2025
+	opener-dev market-bias-dev prereg-score-opener prereg-score-2025 \
+	store-cache-status store-cache-clear
 
 VENV := .venv
 PY := $(VENV)/bin/python
@@ -222,7 +223,15 @@ monitor-service-uninstall:
 monitor-service-status:
 	launchctl list | grep com.nflclv.monitor || echo "not running"
 	@echo "--- last 20 log lines ---"
-	tail -n 20 logs/monitor.log 2>/dev/null || echo "(no log yet)"
+	tail -n 20 logs/monitor.err.log 2>/dev/null || echo "(no log yet)"
+
+# The monitor's on-disk store cache (src/store/store_cache.py). It maintains
+# itself -- these are for inspecting it, or forcing a rebuild on the next tick.
+store-cache-status:
+	$(PY) -m src.store.store_cache status
+
+store-cache-clear:
+	$(PY) -m src.store.store_cache clear
 
 PROPS_AGENT := $(HOME)/Library/LaunchAgents/com.nflclv.props.plist
 

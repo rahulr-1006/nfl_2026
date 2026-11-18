@@ -86,6 +86,7 @@ from src.signal.shadow_log import SHADOW_LOG_PATH
 from src.signal.shadow_log import recheck as shadow_recheck
 from src.signal.shadow_log import record_alert as shadow_record
 from src.store.pit_store import PointInTimeStore, kickoffs_from_store
+from src.store.store_cache import DEFAULT_CACHE_DIR
 
 log = logging.getLogger(__name__)
 
@@ -204,6 +205,7 @@ def run(
     max_exposure: float = DEFAULT_MAX_SUGGESTED_EXPOSURE,
     shadow_path: Path = SHADOW_LOG_PATH,
     prereg_path: Path | None = None,
+    cache_dir: Path | None = None,
 ) -> int:
     """One scan-and-alert cycle across all five signals. Returns the number
     of alerts actually sent. Never raises for expected failure modes (no
@@ -214,7 +216,9 @@ def run(
     if not phone_number:
         log.warning("ALERT_PHONE_NUMBER not set in .env -- scanning but not sending any alerts")
 
-    store = PointInTimeStore(root=store_root)
+    # `cache_dir` keeps the deduped store on disk between ticks (each tick is a
+    # fresh process); only `main` passes it, so tests calling `run` never write one.
+    store = PointInTimeStore(root=store_root, cache_dir=cache_dir)
     # Prune before use: this state is never otherwise cleaned and grew to 874
     # entries, 866 of them for games played in 2023-24. Stale keys are dead
     # weight rather than a correctness bug (a played game's spot cannot recur),
@@ -381,7 +385,7 @@ def run(
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     load_dotenv()
-    run()
+    run(cache_dir=DEFAULT_CACHE_DIR)
 
 
 if __name__ == "__main__":

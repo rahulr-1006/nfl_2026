@@ -66,7 +66,8 @@ since retired, and `demo_pipeline.py`).
 ### store/ — foundation (all LIVE)
 | Module | Imported by | Reach | Notes |
 |---|---|---|---|
-| `pit_store.py` | 18 | **LIVE** | Most-depended-on module in the repo. The leakage guard. Since 2026-10-13 each instance caches the deduped full read, keyed on the file listing, so a monitor tick reads disk once instead of once per scanner (verified identical to an uncached read on the real store). |
+| `pit_store.py` | 18 | **LIVE** | Most-depended-on module in the repo. The leakage guard. Since 2026-10-13 each instance caches the deduped full read, keyed on the file listing, so a monitor tick reads disk once instead of once per scanner (verified identical to an uncached read on the real store). Since 2026-11-15 a listing that only grew is extended incrementally (`extend_deduped`), and the monitor opts into an on-disk cache so ticks stop re-reading ~14K files. |
+| `store_cache.py` | 1 | **LIVE** | On-disk persistence for the store's deduped frame (monitor only; `data/cache/pit_store/`). Fails safe to a raw rebuild; rebuilds on any non-append change, and runs a full rebuild every 24h compared against the incremental frame (an ERROR log on mismatch). `make store-cache-status` / `make store-cache-clear`. |
 | `schema.py` | 12 | **LIVE** | `OddsSnapshot`/`Market`/`Side`. |
 | `settlement.py` | 2 | **LIVE** | Game-score grading. |
 | `prop_settlement.py` | 2 | **LIVE** | Player-stat grading + name reconciliation. |

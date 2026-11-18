@@ -61,7 +61,8 @@ def find_live_middle_spots(
     """
     as_of = as_of or datetime.now(UTC)
     report = find_middle_opportunities(
-        store, sigma_margin=sigma_margin, sigma_total=sigma_total, as_of=as_of
+        store, sigma_margin=sigma_margin, sigma_total=sigma_total, as_of=as_of,
+        only_upcoming=True,
     )
     if report.empty:
         return report
@@ -89,7 +90,8 @@ def find_live_steam_spots(
     """
     as_of = as_of or datetime.now(UTC)
     report = find_steam_opportunities(
-        store, sigma_margin=sigma_margin, sigma_total=sigma_total, as_of=as_of
+        store, sigma_margin=sigma_margin, sigma_total=sigma_total, as_of=as_of,
+        only_upcoming=True,
     )
     if report.empty:
         return report

@@ -14,6 +14,8 @@ batch's capture time.
 
 from __future__ import annotations
 
+import logging
+import time
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,6 +24,16 @@ from uuid import uuid4
 import pandas as pd
 
 from src.store.schema import OddsSnapshot
+from src.store.store_cache import (
+    FULL_REBUILD_EVERY,
+    REWRITE_AFTER_NEW_FILES,
+    CachedFrame,
+    StoreCache,
+    file_entries,
+    frames_identical,
+)
+
+log = logging.getLogger(__name__)
 
 _COLUMNS = [
     "capture_time",
@@ -87,14 +99,49 @@ CONTRACT_KEY = [
 ]
 
 
+def extend_deduped(deduped: pd.DataFrame, new_raw: pd.DataFrame) -> pd.DataFrame:
+    """`deduped` (the deduped frame of some file prefix) extended by the raw
+    rows of the files after it -- identical, rows, order and index labels, to
+    deduping the concatenation of all of those files from scratch.
+
+    `new_raw` must be indexed by raw position, continuing where the prefix's
+    raw rows ended, which is the label a from-scratch `drop_duplicates` would
+    keep for each row.
+
+    **Why it is exact:** a duplicate shares every CONTRACT_KEY column,
+    `capture_time` included, so an old row can only be superseded by a new row
+    with the same `capture_time`. Only those old rows are re-deduped against the
+    new ones (keep="last", old before new = file order). Superseded rows are
+    removed in place and survivors appended in order, which is exactly the
+    position a from-scratch dedupe leaves them in.
+    """
+    if new_raw.empty:
+        return deduped
+    if deduped.empty:
+        return new_raw.drop_duplicates(subset=CONTRACT_KEY, keep="last")
+    overlap = deduped["capture_time"].isin(new_raw["capture_time"].unique())
+    candidates = pd.concat([deduped[overlap], new_raw])
+    superseded = candidates.index[candidates.duplicated(subset=CONTRACT_KEY, keep="last").to_numpy()]
+    if len(superseded):
+        deduped = deduped[~deduped.index.isin(superseded)]
+        new_raw = new_raw[~new_raw.index.isin(superseded)]
+    return pd.concat([deduped, new_raw])
+
+
 class PointInTimeStore:
-    def __init__(self, root: Path | str = Path("data/snapshots")):
+    def __init__(self, root: Path | str = Path("data/snapshots"), cache_dir: Path | str | None = None):
+        """`cache_dir` opts into keeping the deduped frame on disk between
+        processes (`src/store/store_cache.py`). Off by default: only the
+        every-5-minutes monitor needs it, and tests building throwaway stores
+        must never write a cache anywhere."""
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         # The deduped full store, keyed by the exact file listing it was read
         # from -- see `_deduped_all` for why this is safe.
         self._cache_files: tuple[Path, ...] | None = None
         self._cache_frame: pd.DataFrame | None = None
+        self._cache_raw_rows = 0
+        self._disk_cache = StoreCache(cache_dir, self.root) if cache_dir is not None else None
 
     def write(self, snapshots: Sequence[OddsSnapshot]) -> Path:
         """Append one immutable batch. Never overwrites an existing file."""
@@ -187,13 +234,94 @@ class PointInTimeStore:
         time/event filter always keeps or drops a duplicate group whole, and
         both operations preserve file order for the `keep="last"` tie-break.
         Callers never receive the cached frame itself -- `_filter` returns a copy.
+
+        **Incremental since 2026-11-15:** a listing that only GREW (the old one
+        is a prefix of the new one) is extended with just the new files via
+        `extend_deduped` instead of re-reading everything -- previously a capture
+        landing mid-tick cost a full re-read. Anything other than pure growth
+        (a file removed, or one sorting before existing files, e.g. a backfill
+        into an old partition) falls back to a from-scratch read.
         """
         files = tuple(self._files())
-        if files != self._cache_files or self._cache_frame is None:
-            df = self._read_files(list(files))
-            self._cache_frame = df.drop_duplicates(subset=CONTRACT_KEY, keep="last") if not df.empty else df
+        cached = self._cache_files
+        if self._cache_frame is not None and cached is not None:
+            if files == cached:
+                return self._cache_frame
+            if files[: len(cached)] == cached:
+                self._extend(files[len(cached):])
+                self._cache_files = files
+                return self._cache_frame
+
+        if self._disk_cache is not None:
+            self._load_via_disk_cache(files)
+        else:
+            self._cache_frame, self._cache_raw_rows = self._build(files)
             self._cache_files = files
         return self._cache_frame
+
+    def _build(self, files: Sequence[Path]) -> tuple[pd.DataFrame, int]:
+        """From scratch: (deduped frame, raw row count)."""
+        df = self._read_files(list(files))
+        deduped = df.drop_duplicates(subset=CONTRACT_KEY, keep="last") if not df.empty else df
+        return deduped, len(df)
+
+    def _extend(self, new_files: Sequence[Path]) -> int:
+        """Fold `new_files` into the in-memory frame. Returns raw rows added."""
+        new_raw = self._read_files(list(new_files))
+        new_raw.index = pd.RangeIndex(self._cache_raw_rows, self._cache_raw_rows + len(new_raw))
+        self._cache_frame = extend_deduped(self._cache_frame, new_raw)
+        self._cache_raw_rows += len(new_raw)
+        return len(new_raw)
+
+    def _load_via_disk_cache(self, files: tuple[Path, ...]) -> None:
+        """Populate the in-memory cache from disk + whatever files are newer,
+        maintaining the disk cache as a side effect. Policy, in order:
+
+        1. No usable cache, or the store changed in any way other than files
+           being appended (a file edited/removed/inserted mid-listing) ->
+           rebuild from the raw files and save.
+        2. Otherwise extend the cached frame with the newer files; re-save once
+           `REWRITE_AFTER_NEW_FILES` have accumulated.
+        3. Once `FULL_REBUILD_EVERY`, rebuild from scratch anyway and COMPARE it
+           with the incremental frame, logging an ERROR on any difference -- the
+           "files are immutable and only appended" premise gets re-checked
+           against reality daily rather than trusted forever.
+        """
+        disk = self._disk_cache
+        assert disk is not None
+        start = time.monotonic()
+        disk.clean()
+        entries = file_entries(self.root, files)
+        loaded = disk.load()
+        now = datetime.now(UTC)
+
+        incremental: pd.DataFrame | None = None
+        if loaded is None:
+            reason = "no usable cache"
+        elif entries[: len(loaded.entries)] != loaded.entries:
+            reason = "store changed other than by appending files"
+        else:
+            self._cache_frame, self._cache_raw_rows = loaded.frame, loaded.raw_rows
+            n_new = len(files) - len(loaded.entries)
+            self._extend(files[len(loaded.entries):])
+            self._cache_files = files
+            if now - loaded.full_rebuild_at < FULL_REBUILD_EVERY:
+                if n_new >= REWRITE_AFTER_NEW_FILES:
+                    disk.save(CachedFrame(self._cache_frame, entries, self._cache_raw_rows, loaded.full_rebuild_at))
+                log.info("store cache: %d cached + %d new file(s) in %.1fs",
+                         len(loaded.entries), n_new, time.monotonic() - start)
+                return
+            reason = "scheduled full rebuild"
+            incremental = self._cache_frame
+
+        frame, raw_rows = self._build(files)
+        if incremental is not None and not frames_identical(incremental, frame):
+            log.error("store cache: incremental frame DIFFERED from a full rebuild -- "
+                      "using the rebuild; the append-only assumption was violated somewhere")
+        self._cache_frame, self._cache_raw_rows, self._cache_files = frame, raw_rows, files
+        if not frame.empty:
+            disk.save(CachedFrame(frame, entries, raw_rows, full_rebuild_at=now))
+        log.info("store cache: rebuilt from %d file(s) (%s) in %.1fs", len(files), reason, time.monotonic() - start)
 
     def _read_all(self) -> pd.DataFrame:
         return self._read_files(self._files())

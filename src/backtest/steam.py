@@ -37,7 +37,7 @@ from datetime import UTC, datetime
 import pandas as pd
 from scipy.stats import norm
 
-from src.backtest.middling import pinnacle_reference_line, win_interval
+from src.backtest.middling import pinnacle_reference_line, restrict_to_upcoming_events, win_interval
 from src.signal.live_scan import EXECUTION_BOOKS
 from src.signal.sizing import apply_bankroll_caps, expected_value, fractional_kelly
 from src.store.pit_store import PointInTimeStore
@@ -232,12 +232,17 @@ def find_steam_opportunities(
     window: pd.Timedelta = DEFAULT_STEAM_WINDOW,
     books: Sequence[str] = EXECUTION_BOOKS,
     as_of: datetime | None = None,
+    only_upcoming: bool = False,
 ) -> pd.DataFrame:
     """One row per (game, market, side, stale book) where a real steam
     move was detected AND at least one real execution book hasn't joined
     it yet -- mirrors `middling.py::find_middle_opportunities`'s shape
     (same `store.read_as_of`/`as_of` pattern, same "empty DataFrame if
     nothing found" contract).
+
+    `only_upcoming=True` is the live path (see
+    `middling.py::restrict_to_upcoming_events`); the default keeps historical
+    scans over the whole store unchanged.
     """
     as_of = as_of or datetime.now(UTC)
     df = store.read_as_of(as_of)
@@ -245,6 +250,8 @@ def find_steam_opportunities(
         return pd.DataFrame()
 
     df = df[df["market"].isin([Market.SPREAD.value, Market.TOTAL.value])]
+    if only_upcoming:
+        df = restrict_to_upcoming_events(df, as_of)
     if df.empty:
         return pd.DataFrame()
 
