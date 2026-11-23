@@ -29,8 +29,10 @@ from collections.abc import Sequence
 
 import pandas as pd
 
+from src.backtest.engine import BetOrder, DecisionPoint, Strategy
 from src.model.baseline import market_baseline
 from src.signal.sizing import expected_value
+from src.store.schema import Market, Side
 
 EXECUTION_BOOKS = ("draftkings", "fanduel", "betmgm", "betrivers", "williamhill_us")  # williamhill_us = Caesars Sportsbook's Odds API key
 DEFAULT_EDGE_THRESHOLD = 0.02  # 2% EV per dollar staked, same default as live_scan.py
@@ -129,6 +131,53 @@ def find_prop_ev_spots(
 
     spots = merged[merged["edge"] >= threshold].copy()
     return spots.sort_values("edge", ascending=False).reset_index(drop=True)
+
+
+def prop_ev_strategy(
+    threshold: float = DEFAULT_EDGE_THRESHOLD,
+    books: Sequence[str] = EXECUTION_BOOKS,
+    stake: float = 1.0,
+    max_capture_gap: pd.Timedelta = DEFAULT_MAX_CAPTURE_GAP,
+) -> Strategy:
+    """`find_prop_ev_spots` as a `BacktestEngine` strategy, so prop EV is
+    replayed through the same point-in-time, bankroll-tracked, settled path as
+    every other strategy instead of the notebook's own grade-and-average loop.
+
+    Only spots quoted AT `dp.decision_time` become orders. The engine fills at
+    the book's latest price as of the decision time; a spot flagged from an
+    older quote would be filled at whatever the book re-quoted since, i.e. at a
+    price the strategy never evaluated. On the 2023-2024 historical pull (one
+    props capture per game) this filter is a no-op -- it matters only for the
+    multi-poll live store.
+    """
+
+    def strategy(dp: DecisionPoint) -> list[BetOrder] | None:
+        snaps = dp.visible_snapshots
+        if snaps.empty or "player_name" not in snaps.columns:
+            return None
+        props = snaps[snaps["market"] == Market.PLAYER_PROP.value]
+        if props.empty:
+            return None
+        spots = find_prop_ev_spots(props, threshold=threshold, books=books, max_capture_gap=max_capture_gap)
+        if spots.empty:
+            return None
+        spots = spots[spots["capture_time"] == dp.decision_time]
+        if spots.empty:
+            return None
+        return [
+            BetOrder(
+                market=Market.PLAYER_PROP,
+                side=Side(row.side),
+                line=float(row.line),
+                book=row.book,
+                stake=stake,
+                player_name=row.player_name,
+                prop_stat=row.prop_stat,
+            )
+            for row in spots.itertuples(index=False)
+        ]
+
+    return strategy
 
 
 def find_arbitrage_spots(props: pd.DataFrame, books: Sequence[str] = EXECUTION_BOOKS) -> pd.DataFrame:

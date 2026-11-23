@@ -290,3 +290,45 @@ def test_run_resets_bankroll_so_repeated_runs_are_reproducible(tmp_path):
 
     assert first[0].bankroll_before == second[0].bankroll_before == 100.0
     assert first[0].bankroll_after == second[0].bankroll_after
+
+
+# --- prop_ev_strategy: find_prop_ev_spots replayed through the engine ---------
+
+from src.backtest.props_ev_backtest import prop_ev_strategy  # noqa: E402
+
+
+def test_prop_ev_strategy_bets_the_flagged_spot_at_the_flagged_price(tmp_path):
+    store = PointInTimeStore(root=tmp_path)
+    store.write([
+        _prop_snap(ENTRY_TIME, "pinnacle", Side.OVER, -110, "Star Receiver"),
+        _prop_snap(ENTRY_TIME, "pinnacle", Side.UNDER, -110, "Star Receiver"),
+        _prop_snap(ENTRY_TIME, "fanduel", Side.OVER, 120, "Star Receiver"),     # EV +10% vs fair 0.5
+        _prop_snap(ENTRY_TIME, "draftkings", Side.UNDER, -110, "Star Receiver"),  # EV < 0
+    ])
+    engine = BacktestEngine(store, _schedule(), devig_method="multiplicative", player_stats=_player_stats())
+
+    bets = engine.run(prop_ev_strategy(threshold=0.02, stake=1.0))
+
+    assert len(bets) == 1
+    assert (bets[0].book, bets[0].side, bets[0].price_american) == ("fanduel", Side.OVER, 120)
+    assert bets[0].entry_prob_fair == pytest.approx(0.5)
+
+
+def test_prop_ev_strategy_never_bets_a_spot_flagged_from_a_superseded_quote(tmp_path):
+    """FanDuel's +120 is +EV against Pinnacle's pair 10 minutes later (inside
+    the 30-minute gap), but FanDuel has since re-quoted to -150. The engine
+    fills at the latest price, so ordering off the +120 would book a -150 bet
+    the strategy never evaluated.
+    """
+    t1 = ENTRY_TIME
+    t2 = ENTRY_TIME + timedelta(minutes=10)
+    store = PointInTimeStore(root=tmp_path)
+    store.write([
+        _prop_snap(t1, "fanduel", Side.OVER, 120, "Star Receiver"),
+        _prop_snap(t2, "fanduel", Side.OVER, -150, "Star Receiver"),
+        _prop_snap(t2, "pinnacle", Side.OVER, -110, "Star Receiver"),
+        _prop_snap(t2, "pinnacle", Side.UNDER, -110, "Star Receiver"),
+    ])
+    engine = BacktestEngine(store, _schedule(), player_stats=_player_stats())
+
+    assert engine.run(prop_ev_strategy(threshold=0.02, stake=1.0)) == []
