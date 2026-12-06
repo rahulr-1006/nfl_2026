@@ -2,7 +2,7 @@
 
 **Author:** Rahul Ramakrishnan
 **Status:** Draft — pre-season skeleton
-**Repo:** [link once pushed]
+**Repo:** [github.com/rahulr-1006/nfl_2026](https://github.com/rahulr-1006/nfl_2026)
 
 ---
 
