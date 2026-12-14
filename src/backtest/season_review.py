@@ -292,6 +292,11 @@ def run(store_root: str = "data/snapshots", segment_column: str = "strategy") ->
 
     reviews = review_all(bets, segment_column=segment_column)
     print(format_review_summary(reviews))
+    from src.clv.coverage import stale_cache_warning
+
+    warning = stale_cache_warning([b.event_id for b in logged], store)
+    if warning:
+        print(warning)
     return reviews
 
 

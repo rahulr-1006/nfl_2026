@@ -1,0 +1,13 @@
+PRE-REGISTERED SCORING  H5 moneyline longshots (>3.0)  weeks [10, 11, 12, 13, 14]  (preregistration_wk10-14.md)
+
+H5: PASS
+  legs 41, measurable 41, bad quotes excluded 1
+  n=40 over 20 games  close EV +16.41% [+16.41%, +16.41%]  p=0.0000
+  realized ROI +53.00% on 40 settled vs null +1.63% (opposite price: real), p=0.0130
+  survival +50.00% (n=40)   clv_probability 0.0341 (reported only)   BH family size 1
+    [x] 1_n_and_games
+    [x] 2_mean_positive
+    [x] 3_ci_excludes_zero
+    [x] 4_beats_random_null
+    [x] 5_survival
+    [x] 6_bh_family

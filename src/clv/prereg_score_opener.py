@@ -9,6 +9,13 @@ prints.
 The gate is the movement slope beta (no tau to choose), so this scorer has no
 tuning parameters of its own; everything it reads is fixed in
 `backtest.opener_movement`.
+
+**Fails closed on a stale cache** (added 2026-12-14, `src/clv/coverage.py`).
+Unlike H5, H6 takes its kickoffs (and so its T-120h and close instants) from
+nflverse's schedule, so a stale pull can misplace both for a flexed game. Every
+holdout game must therefore have a final score in the cache, not only the ones
+that end up priced: a final score is proof the pull came after the game, and so
+after any flex.
 """
 
 from __future__ import annotations
@@ -22,6 +29,7 @@ import numpy as np
 import pandas as pd
 
 from src.backtest.opener_movement import bets, build_frame, fit_elo_calibration
+from src.clv.coverage import CoverageError, require_coverage
 from src.clv.metrics import clustered_bootstrap
 from src.clv.prereg_score import ALPHA, BlindedError
 from src.features.load_static import STATIC_DIR, kickoffs_utc
@@ -92,9 +100,10 @@ def load_schedule(static_dir=STATIC_DIR) -> pd.DataFrame:
 def score(store: PointInTimeStore, now: datetime | None = None, static_dir=STATIC_DIR) -> tuple[dict, dict]:
     check_blind(now)
     schedule = load_schedule(static_dir)
+    ids = schedule[(schedule["season"] == 2026) & schedule["week"].isin(HOLDOUT_WEEKS)]["game_id"].tolist()
+    require_coverage(ids, schedule)
     kickoffs = pd.Series(kickoffs_utc(schedule).to_numpy(), index=schedule["game_id"])
     ratings = compute_team_elo_ratings(schedule)
-    ids = schedule[(schedule["season"] == 2026) & schedule["week"].isin(HOLDOUT_WEEKS)]["game_id"].tolist()
     frame, excluded = build_frame(store, schedule, kickoffs, ids, fit_elo_calibration(schedule, ratings), ratings,
                                   now=now)
     return verdict(frame), excluded
@@ -123,6 +132,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         result, excluded = score(PointInTimeStore())
     except BlindedError as exc:
         raise SystemExit(f"BLINDED: {exc}") from None
+    except CoverageError as exc:
+        raise SystemExit(f"COVERAGE: {exc}") from None
     print(format_result(result, excluded))
 
 

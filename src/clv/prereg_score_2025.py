@@ -10,6 +10,11 @@ commit's timestamp is the evidence the rule came first.
 `scripts/pull_2025_wind_closes.py`: the under at Pinnacle's own closing line
 and price. nflverse's line (the development source) is reported alongside but
 does not gate. H7 failed the development stability gate and is not scored here.
+
+**Fails closed on a missing score** (added 2026-12-14, `src/clv/coverage.py`).
+H8 was scored on 2026-11-11 with a complete 2025 cache; the guard is wired in
+for uniformity. Without it a NaN score would make `margin` NaN, which `_settle`
+grades as a loss, and `h8_bets` would silently drop the game.
 """
 
 from __future__ import annotations
@@ -24,6 +29,7 @@ import pandas as pd
 
 from src.backtest.evaluation import random_bet_benchmark
 from src.backtest.market_bias import HOLDOUT_SEASON, OUTDOOR_ROOFS, _settle, h8_bets
+from src.clv.coverage import CoverageError, require_coverage
 from src.clv.metrics import clustered_bootstrap
 from src.clv.prereg_score import ALPHA, BlindedError
 from src.devig.methods import devig_shin
@@ -43,11 +49,16 @@ def check_blind(prereg: Path = PREREG) -> None:
         raise BlindedError(f"{prereg} is not FINAL; 2025 stays sealed until the pre-registration is committed")
 
 
+def h8_games(schedule: pd.DataFrame) -> pd.DataFrame:
+    """The holdout games H8 bets: regular season, outdoors, wind >= H8_WIND."""
+    return schedule[(schedule["season"] == HOLDOUT_SEASON) & (schedule["game_type"] == "REG")
+                    & schedule["roof"].isin(OUTDOOR_ROOFS) & (schedule["wind"] >= H8_WIND)].copy()
+
+
 def pinnacle_close_bets(schedule: pd.DataFrame, store: PointInTimeStore) -> tuple[pd.DataFrame, dict]:
     """H8's games priced at Pinnacle's closing total (its own line and price),
     plus the best execution-book under quoting that same line. Exclusions counted."""
-    s = schedule[(schedule["season"] == HOLDOUT_SEASON) & (schedule["game_type"] == "REG")
-                 & schedule["roof"].isin(OUTDOOR_ROOFS) & (schedule["wind"] >= H8_WIND)].copy()
+    s = h8_games(schedule)
     s["kickoff"] = kickoffs_utc(s)
     excluded = {"no_pinnacle_close": 0, "stale_close": 0}
     rows = []
@@ -110,6 +121,7 @@ def verdict(b: pd.DataFrame, n_resamples: int = 10000, n_null: int = 10000) -> d
 def score(store: PointInTimeStore, static_dir: Path = STATIC_DIR, prereg: Path = PREREG) -> dict:
     check_blind(prereg)
     schedule = pd.read_parquet(static_dir / "schedules_2015_2025.parquet")
+    require_coverage(h8_games(schedule)["game_id"], schedule)
     b, excluded = pinnacle_close_bets(schedule, store)
     r = verdict(b)
     r["excluded"] = excluded
@@ -141,6 +153,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         r = score(PointInTimeStore())
     except BlindedError as exc:
         raise SystemExit(f"BLINDED: {exc}") from None
+    except CoverageError as exc:
+        raise SystemExit(f"COVERAGE: {exc}") from None
     print(format_result(r))
 
 
