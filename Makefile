@@ -252,3 +252,17 @@ props-service-status:
 
 clean:
 	rm -rf $(VENV) .pytest_cache **/__pycache__
+
+# --- h5-scoring-readiness ---
+.PHONY: refresh-static prereg-coverage-wk10
+
+# In-season only, never scheduled: re-pull schedules_2026_2026 + player_stats_2026_2026,
+# each backed up to .bak-YYYYMMDD first, then report which weeks gained results, which
+# kickoffs moved, and which kicked-off games still have no final score. Every prereg
+# scorer refuses (COVERAGE:) until the cache covers its bet-carrying games.
+refresh-static:
+	$(PY) -m src.features.refresh_static
+
+# H5 blind check + static-cache coverage guard only; prints no result.
+prereg-coverage-wk10:
+	$(PY) -m src.clv.prereg_score_wk10 --weeks $(or $(WEEKS),train) --coverage-only

@@ -453,6 +453,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     for reason, n in sorted(sealed.items()):
         print(f"  - {n} alert(s) withheld from CLV until their scoring date ({reason}, "
               f"src/clv/seals.py); survival still counts them.")
+    from src.clv.coverage import alert_stale_warning
+
+    warning = alert_stale_warning(store)
+    if warning:
+        print(warning)
 
 
 if __name__ == "__main__":

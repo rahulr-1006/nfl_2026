@@ -49,6 +49,7 @@ import pandas as pd
 from src.backtest.clv_portfolio import bets_to_frame
 from src.backtest.evaluation import random_bet_benchmark
 from src.backtest.validation import benjamini_hochberg
+from src.clv.coverage import CoverageError, require_coverage
 from src.clv.decision_report import first_recheck_frame, survival_at_horizon
 from src.clv.metrics import clustered_bootstrap
 from src.clv.shadow_clv import shadow_clv
@@ -56,6 +57,7 @@ from src.features.load_static import STATIC_DIR
 from src.signal.prereg_scan import FROZEN_STRATEGIES, PREREG_SHADOW_LOG_PATH
 from src.store.bet_log import settle_bets
 from src.store.pit_store import PointInTimeStore, kickoffs_from_store
+from src.store.schema import Market
 
 TRAIN_WEEKS = (1, 2, 3, 4)
 HOLDOUT_WEEKS = (5, 6, 7, 8, 9)
@@ -119,6 +121,11 @@ def prepare(store: PointInTimeStore, path: Path, weeks: Sequence[int],
 
     schedule = pd.read_parquet(static_dir / "schedules_2026_2026.parquet")
     player_stats = pd.read_parquet(static_dir / "player_stats_2026_2026.parquet")
+    # Fail closed before any number exists: an unsettled game would otherwise
+    # drop out of every condition silently (src/clv/coverage.py).
+    require_coverage({b.event_id for b in bets}, schedule,
+                     prop_game_ids={b.event_id for b in bets if b.market == Market.PLAYER_PROP},
+                     player_stats=player_stats)
     settled = settle_bets(bets, schedule, kickoffs_from_store(store, as_of), player_stats=player_stats)
     frame = bets_to_frame(settled)
 
@@ -209,7 +216,9 @@ def score(store: PointInTimeStore, weeks: Sequence[int], path: Path = PREREG_SHA
           as_of: datetime | None = None, now: datetime | None = None,
           static_dir: Path = STATIC_DIR) -> list[dict]:
     """Every frozen strategy, scored on `weeks`, with BH (condition 6) applied
-    across the family. Raises `BlindedError` for holdout weeks before 11-10."""
+    across the family. Raises `BlindedError` for holdout weeks before 11-10,
+    then `CoverageError` if any bet-carrying game can't be settled from the
+    static cache (added 2026-12-14: a refusal path only, no arithmetic change)."""
     check_blind(weeks, now)
     frame = prepare(store, path, weeks, as_of, static_dir)
     legs = first_recheck_frame(path)
@@ -287,6 +296,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         results = score(PointInTimeStore(), weeks)
     except BlindedError as exc:
         raise SystemExit(f"BLINDED: {exc}") from None
+    except CoverageError as exc:
+        raise SystemExit(f"COVERAGE: {exc}") from None
     print(format_results(results, weeks))
 
 

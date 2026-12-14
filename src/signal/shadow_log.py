@@ -410,10 +410,15 @@ def _decimal(american: int) -> float:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    from src.clv.coverage import alert_stale_warning
+
     store = PointInTimeStore(root="data/snapshots")
     n = recheck(store)
     rep = survival_report()
     print(f"re-checked {n} leg(s)")
+    warning = alert_stale_warning(store)
+    if warning:
+        print(warning)
     if rep.empty:
         print("no shadow observations yet -- alerts populate this as they fire")
         return

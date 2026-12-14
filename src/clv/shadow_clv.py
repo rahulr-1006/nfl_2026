@@ -39,7 +39,7 @@ import pandas as pd
 
 from src.backtest.engine import BacktestBet
 from src.clv.seals import withheld
-from src.signal.shadow_log import SHADOW_LOG_PATH, load
+from src.signal.shadow_log import SHADOW_LOG_PATH, ShadowObservation, load
 from src.store.bet_log import PINNACLE, LoggedBet, to_backtest_bets
 from src.store.pit_store import PointInTimeStore
 
@@ -47,6 +47,26 @@ log = logging.getLogger(__name__)
 
 # Notional only -- see the module docstring. Not a sizing recommendation.
 NOTIONAL_STAKE = 1.0
+
+
+def earliest_alert_rows(path: Path = SHADOW_LOG_PATH, now: datetime | None = None) -> list[ShadowObservation]:
+    """The alert rows `shadow_alerts_as_bets` turns into bets, one per
+    (alert_key, leg), earliest by `alerted_at`, sealed rows skipped.
+
+    Split out (2026-12-14) so a scorer that needs a row's own `alerted_at` and
+    `capture_time` reads them through the same sealed door, not a second copy.
+    """
+    seen: set[tuple[str, str]] = set()
+    rows: list[ShadowObservation] = []
+    for o in sorted(load(path), key=lambda o: o.alerted_at):
+        if not o.is_alert or o.price_american is None or withheld(o.strategy, o.event_id, now, o.market):
+            continue
+        key = (o.alert_key, o.leg)
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(o)
+    return rows
 
 
 def shadow_alerts_as_bets(
@@ -79,15 +99,8 @@ def shadow_alerts_as_bets(
     2026-11-10 (H1/H1b) and H5's Weeks 10-14 `moneyline_ev` legs until 2026-12-15
     stay out of every CLV number.
     """
-    seen: set[tuple[str, str]] = set()
     bets: list[LoggedBet] = []
-    for o in sorted(load(path), key=lambda o: o.alerted_at):
-        if not o.is_alert or o.price_american is None or withheld(o.strategy, o.event_id, now, o.market):
-            continue
-        key = (o.alert_key, o.leg)
-        if key in seen:
-            continue
-        seen.add(key)
+    for o in earliest_alert_rows(path, now):
         bets.append(LoggedBet(
             placed_at=o.capture_time or o.alerted_at,
             event_id=o.event_id,
@@ -185,8 +198,13 @@ def format_summary(frame: pd.DataFrame) -> str:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    from src.clv.coverage import alert_stale_warning
+
     store = PointInTimeStore(root="data/snapshots")
     print(format_summary(shadow_clv_frame(store)))
+    warning = alert_stale_warning(store)
+    if warning:
+        print(warning)
 
 
 if __name__ == "__main__":
