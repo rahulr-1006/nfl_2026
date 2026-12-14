@@ -252,3 +252,19 @@ props-service-status:
 
 clean:
 	rm -rf $(VENV) .pytest_cache **/__pycache__
+
+# --- season-review-wk14 ---
+# Season scoreboard over the SMS alerts (the bets of record), Weeks 1-14 by
+# default: CLV [game-clustered CI], realized flat-stake ROI vs the random-side
+# null, CUSUM drift, decision-report verdict, and a pregame-only CLV split that
+# drops legs priced after kickoff. Sealed legs stay out (src/clv/seals.py).
+# Reads the local store only: no Odds API cost. ~2.5 min.
+season-review-alerts:
+	$(PY) -m src.backtest.season_review --alerts --max-week $(or $(MAX_WEEK),14)
+.PHONY: season-review-alerts
+
+# Execute every notebook headless against this checkout (temp copies; outputs
+# never written back). Slow; excluded from `make test` by pyproject addopts.
+test-notebooks:
+	$(PY) -m pytest -q -m notebooks tests/test_notebooks.py
+.PHONY: test-notebooks

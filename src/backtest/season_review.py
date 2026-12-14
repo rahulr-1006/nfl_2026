@@ -295,9 +295,192 @@ def run(store_root: str = "data/snapshots", segment_column: str = "strategy") ->
     return reviews
 
 
-def main() -> None:
+# --- alerts as the bets of record (2026-12-14) --------------------------------
+#
+# `run()` reviews `data/bet_log.jsonl`, which is empty by design: every SMS alert
+# is the bet of record and alert CLV is the evaluation. So `make season-review`
+# has printed "nothing placed yet" all season while 1,400+ alert legs went
+# unreviewed. The functions below review the shadow alerts instead, through the
+# same sealed door every other CLV number uses (`shadow_clv.shadow_alerts_as_bets`).
+
+# Flat notional stake per alert leg, so realized ROI is per unit risked.
+ALERT_STAKE = 1.0
+
+
+def _week_of(event_id: str) -> int | None:
+    parts = str(event_id).split("_")
+    return int(parts[1]) if len(parts) > 2 and parts[0].isdigit() and parts[1].isdigit() else None
+
+
+def alert_bets_frame(
+    store: PointInTimeStore,
+    path=None,
+    as_of=None,
+    max_week: int = 18,
+) -> pd.DataFrame:
+    """Every unsealed alert leg as a settled, CLV-scored flat-stake bet.
+
+    Adds `week` and `priced_after_kickoff`: True when the leg's entry price was
+    captured at or after the game's real kickoff (latest-capture kickoff, see
+    `pit_store.latest_kickoffs`). Such a leg is an in-game price scored against a
+    pre-game close -- not a pregame bet. They exist because the live pre-filter
+    read stale kickoffs for games flexed earlier; they are flagged, not dropped,
+    so a reader can see both versions of every number.
+    """
+    from src.clv.shadow_clv import shadow_alerts_as_bets
+    from src.signal.shadow_log import SHADOW_LOG_PATH
+    from src.store.bet_log import load_settlement_inputs, settle_bets, to_backtest_bets
+    from src.store.pit_store import kickoffs_from_store
+
+    logged = [b for b in shadow_alerts_as_bets(path or SHADOW_LOG_PATH, notional_stake=ALERT_STAKE, now=as_of)
+              if (_week_of(b.event_id) or 99) <= max_week]
+    if not logged:
+        return pd.DataFrame()
+    bets = to_backtest_bets(logged, store, as_of=as_of)
+    kickoffs = kickoffs_from_store(store, as_of)
+    schedule, player_stats = load_settlement_inputs()
+    if not schedule.empty and "season" in schedule.columns:
+        schedule = schedule[schedule["season"] == 2026]
+    if not player_stats.empty and "season" in player_stats.columns:
+        player_stats = player_stats[player_stats["season"] == 2026]
+    if not schedule.empty:
+        bets = settle_bets(bets, schedule, kickoffs, player_stats, starting_bankroll=0.0)
+
+    frame = bets_to_frame(bets)
+    frame["week"] = frame["event_id"].map(_week_of)
+    ko = pd.to_datetime(frame["event_id"].map(kickoffs), utc=True)
+    frame["priced_after_kickoff"] = (pd.to_datetime(frame["decision_time"], utc=True) >= ko).fillna(False)
+    return frame
+
+
+def _clv_block(frame: pd.DataFrame) -> dict:
+    from src.clv.metrics import clustered_bootstrap
+
+    m = frame.dropna(subset=["clv_probability"])
+    out = {"n_legs": len(m), "n_games": int(m["event_id"].nunique()),
+           "mean_clv": None, "ci_lo": None, "ci_hi": None, "beat_rate": None}
+    if len(m):
+        out["mean_clv"] = float(m["clv_probability"].mean())
+        out["beat_rate"] = beat_rate(m["clv_probability"].to_numpy())
+    if out["n_games"] >= 2:
+        cb = clustered_bootstrap(m["clv_probability"].to_numpy(), m["event_id"].to_numpy(), random_state=0)
+        out["ci_lo"], out["ci_hi"] = cb["ci_lo"], cb["ci_hi"]
+    return out
+
+
+def _realized_block(frame: pd.DataFrame, random_state: int | None = 0) -> dict:
+    """Flat-stake realized ROI on graded legs, and where it sits in the
+    random-side null (`evaluation.random_bet_benchmark`; opposite side at its
+    no-vig fair price, which makes the null conservative)."""
+    from src.backtest.evaluation import random_bet_benchmark
+    from src.clv.metrics import bootstrap_ci
+
+    graded = frame.dropna(subset=["payout", "fair_prob", "won"])
+    out = {"n_graded": len(graded), "roi": None, "roi_ci_lo": None, "roi_ci_hi": None,
+           "null_mean_roi": None, "p_vs_null": None}
+    if graded.empty:
+        return out
+    returns = graded["payout"].to_numpy(dtype=float) / graded["stake"].to_numpy(dtype=float)
+    out["roi"] = float(returns.mean())
+    if returns.size >= 2:
+        out["roi_ci_lo"], out["roi_ci_hi"] = bootstrap_ci(returns, random_state=random_state)
+    null = random_bet_benchmark(
+        graded.assign(won=graded["won"].astype(bool)), random_state=random_state
+    )
+    out["null_mean_roi"], out["p_vs_null"] = null["null_mean_roi"], null["p_one_sided"]
+    return out
+
+
+def alert_scoreboard(frame: pd.DataFrame, verdicts: dict[str, str] | None = None) -> pd.DataFrame:
+    """One row per strategy: CLV [clustered CI], beat rate, realized ROI vs the
+    random-side null, CUSUM drift status, and the decision-report verdict.
+
+    `*_pregame` columns repeat the CLV block without legs priced after kickoff.
+    """
+    if frame.empty:
+        return pd.DataFrame()
+    rows = []
+    for strategy, g in frame.groupby("strategy"):
+        review = review_strategy(g, strategy=str(strategy))
+        clv, pre = _clv_block(g), _clv_block(g[~g["priced_after_kickoff"]])
+        rows.append({
+            "strategy": str(strategy),
+            **clv,
+            **_realized_block(g),
+            "n_inplay": int(g["priced_after_kickoff"].sum()),
+            "mean_clv_pregame": pre["mean_clv"], "ci_lo_pregame": pre["ci_lo"],
+            "ci_hi_pregame": pre["ci_hi"], "beat_rate_pregame": pre["beat_rate"],
+            "cusum_decay": review.drift_flagged,
+            "season_review": review.recommendation,
+            "decision_verdict": (verdicts or {}).get(str(strategy)),
+        })
+    return pd.DataFrame(rows)
+
+
+def alert_counts_by_week(path=None, max_week: int = 18, now=None) -> pd.DataFrame:
+    """Distinct alerts (SMS spots, by `alert_key`) per strategy per week.
+
+    Sealed cells (`clv.seals`) are reported as -1 and never counted: the count
+    is read through `withheld`, the same gate as every CLV number.
+    """
+    from src.clv.seals import withheld
+    from src.signal.shadow_log import SHADOW_LOG_PATH, load
+
+    seen: set[str] = set()
+    sealed: set[tuple[int, str]] = set()
+    counts: dict[tuple[int, str], int] = {}
+    for o in load(path or SHADOW_LOG_PATH):
+        week = _week_of(o.event_id)
+        if not o.is_alert or week is None or week > max_week:
+            continue
+        if withheld(o.strategy, o.event_id, now, o.market):
+            sealed.add((week, o.strategy))
+            continue
+        if o.alert_key in seen:
+            continue
+        seen.add(o.alert_key)
+        counts[(week, o.strategy)] = counts.get((week, o.strategy), 0) + 1
+    keys = set(counts) | sealed
+    if not keys:
+        return pd.DataFrame()
+    table = pd.DataFrame(0, index=sorted({w for w, _ in keys}), columns=sorted({s for _, s in keys}))
+    for (w, st), n in counts.items():
+        table.loc[w, st] = n
+    for w, st in sealed:
+        table.loc[w, st] = -1
+    table.index.name = "week"
+    return table
+
+
+def run_alerts(store_root: str = "data/snapshots", max_week: int = 14) -> pd.DataFrame:
+    """`make season-review-alerts`: the season scoreboard over alerts, Weeks 1-`max_week`."""
+    from src.clv.decision_report import decision_table
+
+    store = PointInTimeStore(root=store_root)
+    frame = alert_bets_frame(store, max_week=max_week)
+    verdicts = {}
+    table = decision_table(store)
+    if not table.empty:
+        verdicts = dict(zip(table["strategy"], table["verdict"], strict=True))
+    board = alert_scoreboard(frame, verdicts)
+    with pd.option_context("display.width", 200, "display.max_columns", 40):
+        print(f"ALERT SCOREBOARD, Weeks 1-{max_week} (flat 1u per leg; sealed legs excluded)")
+        print(board.round(4).to_string(index=False) if not board.empty else "no alert legs")
+        print("\nalerts per week (distinct SMS spots; -1 = sealed)")
+        print(alert_counts_by_week(max_week=max_week).to_string())
+    return board
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    import sys
+
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    run()
+    args = list(sys.argv[1:] if argv is None else argv)
+    if "--alerts" in args:
+        max_week = int(args[args.index("--max-week") + 1]) if "--max-week" in args else 14
+        run_alerts(max_week=max_week)
+    else:
+        run()
 
 
 if __name__ == "__main__":

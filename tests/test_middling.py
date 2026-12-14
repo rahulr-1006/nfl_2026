@@ -581,27 +581,33 @@ def test_a_leg_that_stopped_being_quoted_is_dropped(tmp_path):
 # --- restrict_to_upcoming_events (live pre-filter, 2026-11-15) ---------------
 
 
-def test_restrict_to_upcoming_events_keeps_whole_events_decided_by_first_row():
-    """The live pre-filter must select exactly the events the post-hoc
-    `upcoming_only` on the report would have kept -- decided by each event's
-    FIRST row's kickoff (what `event_meta` uses) -- and keep every row of a
-    kept event, even a row whose own kickoff differs (a re-timed game), so
-    per-event staleness and Pinnacle-mu logic see unchanged input.
+def test_restrict_to_upcoming_events_keeps_whole_events_decided_by_latest_capture():
+    """Each event is decided by its MOST RECENT capture's kickoff, and a kept
+    event keeps every row, so per-event staleness and Pinnacle-mu logic see
+    whole events.
+
+    Until 2026-12-14 this decided by the FIRST row, and this test asserted that
+    a re-timed event whose newest capture says it already started was kept. That
+    was the bug: a game flexed earlier stayed "upcoming" until its old kickoff
+    and steam/middle alerted on in-game prices (see tests/test_flexed_kickoffs.py).
     """
     from src.backtest.middling import restrict_to_upcoming_events
 
     as_of = pd.Timestamp("2026-11-15 12:00", tz="UTC")
     future, past = as_of + pd.Timedelta(days=1), as_of - pd.Timedelta(days=1)
+    early, late = as_of - pd.Timedelta(days=5), as_of - pd.Timedelta(hours=2)
     df = pd.DataFrame(
         {
-            "event_id": ["played", "upcoming", "upcoming", "retimed", "retimed"],
-            "event_start_time": [past, future, future, future, past],
-            "line": [1.0, 2.0, 3.0, 4.0, 5.0],
+            "event_id": ["played", "upcoming", "upcoming", "flexed_earlier", "flexed_earlier",
+                         "flexed_later", "flexed_later"],
+            "capture_time": [early, early, late, early, late, early, late],
+            "event_start_time": [past, future, future, future, past, past, future],
+            "line": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0],
         }
     )
     kept = restrict_to_upcoming_events(df, as_of.to_pydatetime())
-    assert kept["event_id"].tolist() == ["upcoming", "upcoming", "retimed", "retimed"]
-    assert kept["line"].tolist() == [2.0, 3.0, 4.0, 5.0]
+    assert kept["event_id"].tolist() == ["upcoming", "upcoming", "flexed_later", "flexed_later"]
+    assert kept["line"].tolist() == [2.0, 3.0, 6.0, 7.0]
 
 
 def test_restrict_to_upcoming_events_empty_frame_passes_through():

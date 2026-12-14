@@ -37,7 +37,11 @@ from datetime import UTC, datetime
 import pandas as pd
 from scipy.stats import norm
 
-from src.backtest.middling import pinnacle_reference_line, restrict_to_upcoming_events, win_interval
+from src.backtest.middling import (
+    pinnacle_reference_line,
+    restrict_to_upcoming_events,
+    win_interval,
+)
 from src.signal.live_scan import EXECUTION_BOOKS
 from src.signal.sizing import apply_bankroll_caps, expected_value, fractional_kelly
 from src.store.pit_store import PointInTimeStore

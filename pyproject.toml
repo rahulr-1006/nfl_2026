@@ -35,3 +35,7 @@ include = ["src*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Notebook smoke tests are slow and need the cached data: opt in with
+# `make test-notebooks` (the last -m on the command line wins).
+addopts = "-m 'not notebooks'"
+markers = ["notebooks: executes notebooks/*.ipynb headless (slow, opt-in)"]

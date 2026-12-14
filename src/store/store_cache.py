@@ -113,9 +113,10 @@ def frames_identical(a: pd.DataFrame, b: pd.DataFrame) -> bool:
     except AssertionError:
         return False
     for col in a.columns:
-        if a[col].dtype == object:
-            if not np.array_equal(_none_mask(a[col].to_numpy()), _none_mask(b[col].to_numpy())):
-                return False
+        if a[col].dtype == object and not np.array_equal(
+            _none_mask(a[col].to_numpy()), _none_mask(b[col].to_numpy())
+        ):
+            return False
     return True
 
 
