@@ -294,7 +294,7 @@ def test_run_resets_bankroll_so_repeated_runs_are_reproducible(tmp_path):
 
 # --- prop_ev_strategy: find_prop_ev_spots replayed through the engine ---------
 
-from src.backtest.props_ev_backtest import prop_ev_strategy  # noqa: E402
+from src.backtest.props_ev_backtest import prop_ev_strategy
 
 
 def test_prop_ev_strategy_bets_the_flagged_spot_at_the_flagged_price(tmp_path):

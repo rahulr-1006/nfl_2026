@@ -19,7 +19,11 @@ import numpy as np
 import pandas as pd
 
 from src.backtest.engine import BacktestEngine
-from src.backtest.props_ev_backtest import EXECUTION_BOOKS, find_prop_ev_spots, prop_ev_strategy
+from src.backtest.props_ev_backtest import (
+    EXECUTION_BOOKS,
+    find_prop_ev_spots,
+    prop_ev_strategy,
+)
 from src.clv.metrics import bootstrap_ci
 from src.store.pit_store import PointInTimeStore
 from src.store.prop_settlement import settle_prop_snapshots

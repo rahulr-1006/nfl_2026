@@ -32,7 +32,7 @@ import pandas as pd
 
 from src.model.baseline import market_baseline
 from src.signal.sizing import apply_bankroll_caps, expected_value, fractional_kelly
-from src.store.pit_store import PointInTimeStore
+from src.store.pit_store import PointInTimeStore, drop_started_events
 
 EXECUTION_BOOKS = ("draftkings", "fanduel", "betmgm", "betrivers", "williamhill_us")  # williamhill_us = Caesars Sportsbook's Odds API key
 DEFAULT_EDGE_THRESHOLD = 0.02  # 2% EV per dollar staked
@@ -65,10 +65,19 @@ def upcoming_only(df: pd.DataFrame, as_of: datetime) -> pd.DataFrame:
     with unbettable noise on day one. Filtering on `event_start_time` is the
     fix; `capture_time` cannot express this, since a historical snapshot's
     capture_time is legitimately in the past too.
+
+    **Store frames are filtered per EVENT by its latest capture's kickoff**
+    (fixed 2026-12-14, see `pit_store.latest_kickoffs`). Per row, a pre-flex row
+    of a game moved earlier still says the old kickoff, so it survived the filter
+    after the real kickoff and became the "latest" quote for a game in progress.
+    Frames without `capture_time` (scanner reports, one row per spot) are still
+    filtered per row.
     """
     if df.empty or "event_start_time" not in df.columns:
         return df
-    return df[df["event_start_time"] > as_of]
+    if "capture_time" not in df.columns:
+        return df[df["event_start_time"] > as_of]
+    return drop_started_events(df, as_of)
 
 
 def _latest_two_sided_pinnacle(moneyline: pd.DataFrame) -> pd.DataFrame:

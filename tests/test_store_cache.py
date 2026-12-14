@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import src.store.pit_store as pit_store
+from src.store import pit_store
 from src.store.pit_store import PointInTimeStore
 from src.store.schema import Market, OddsSnapshot, Side
 from src.store.store_cache import StoreCache, frames_identical
@@ -147,9 +147,9 @@ def test_file_inserted_mid_listing_forces_a_rebuild(seeded, caplog):
 
 
 def test_rewritten_file_forces_a_rebuild(seeded, caplog):
-    store, root, cache = seeded
+    _store, root, cache = seeded
     _cached(root, cache)
-    victim = sorted(root.glob("**/*.parquet"))[-1]
+    victim = max(root.glob("**/*.parquet"))
     df = pd.read_parquet(victim)
     df["price_american"] = 999
     df.to_parquet(victim, index=False)

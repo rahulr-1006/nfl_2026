@@ -48,7 +48,7 @@ import pandas as pd
 from scipy.stats import norm
 
 from src.signal.live_scan import EXECUTION_BOOKS
-from src.store.pit_store import PointInTimeStore
+from src.store.pit_store import PointInTimeStore, drop_started_events
 from src.store.schema import Market, Side
 
 # The two sides that make up each middle-able market. Order matters only in
@@ -374,18 +374,19 @@ def restrict_to_upcoming_events(df: pd.DataFrame, as_of: datetime) -> pd.DataFra
     ~2/3 of a tick's CPU and why the monitor never finished inside its 5-min
     launchd interval.
 
-    Filters by event, not by row, and decides each event by its FIRST row's
-    `event_start_time` -- the same row `drop_duplicates("event_id")` picks for
-    the report's `event_meta`, which is what the post-hoc `upcoming_only`
-    filtered on. So exactly the events that would have survived survive, with
-    every one of their rows, and per-event logic (staleness, Pinnacle mu)
-    sees the same input as before.
+    Filters by event, not by row, keeping every row of a kept event so
+    per-event logic (staleness, Pinnacle mu) sees whole events.
+
+    **Each event's kickoff is its MOST RECENT capture's** (`pit_store.latest_kickoffs`),
+    not its first row's (fixed 2026-12-14). The first row is the oldest capture,
+    and for a game flexed EARLIER that row still carries the old, later kickoff:
+    2026_14_KC_CIN's first row said 21:25 UTC against a real 18:00, so the event
+    stayed "upcoming" through the first 3h25m of the game and steam/middle
+    alerted on in-game line moves (4 games, 55 alert legs, 2026 Weeks 5-14).
     """
     if df.empty:
         return df
-    kickoff = df.drop_duplicates("event_id").set_index("event_id")["event_start_time"]
-    upcoming = kickoff.index[kickoff > as_of]
-    return df[df["event_id"].isin(upcoming)]
+    return drop_started_events(df, as_of)
 
 
 def find_middle_opportunities(

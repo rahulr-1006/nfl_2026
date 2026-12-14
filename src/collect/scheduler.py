@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from apscheduler.schedulers.blocking import BlockingScheduler
@@ -53,6 +53,41 @@ class CollectorContext:
     schedule_index: ScheduleIndex
     name_to_abbr: dict[str, str]
     upcoming_kickoffs: Sequence[datetime]
+    # event_id -> kickoff. Seeded from the static schedule at startup and
+    # overwritten by the Odds API's `commence_time` on every poll (see
+    # `refresh_kickoffs`). Empty means "use `upcoming_kickoffs` as given".
+    kickoffs_by_event: dict[str, datetime] = field(default_factory=dict)
+
+
+def effective_kickoffs(ctx: CollectorContext) -> list[datetime]:
+    """The kickoffs that pace polling: per-event (API-corrected) when known."""
+    return list(ctx.kickoffs_by_event.values()) if ctx.kickoffs_by_event else list(ctx.upcoming_kickoffs)
+
+
+def refresh_kickoffs(ctx: CollectorContext, api_kickoffs: dict[str, datetime]) -> list[str]:
+    """Prefer the Odds API's `commence_time` over the static schedule's kickoff.
+
+    **Why (2026-12-14):** the schedule is read once at startup from a parquet
+    that is only as fresh as its last manual re-pull. Six 2026 games were flexed
+    while it was stale from 11-11 to 12-14 (KC_CIN 16:25 -> 13:00 ET, among
+    others), so the dense pre-kickoff window was centred on the wrong time for
+    them. The API's commence_time comes with every poll and is already what the
+    store records as `event_start_time`, so it is the fresher source by
+    construction. Only events the schedule already knows are updated: an event
+    the schedule cannot match is never written to the store either.
+
+    Returns the event_ids whose kickoff changed, each logged once per change.
+    """
+    moved = []
+    for event_id, kickoff in api_kickoffs.items():
+        known = ctx.kickoffs_by_event.get(event_id)
+        if known is None or known == kickoff:
+            continue
+        log.warning("kickoff moved for %s: schedule/previous %s -> Odds API %s; pacing on the API time",
+                    event_id, known.isoformat(), kickoff.isoformat())
+        ctx.kickoffs_by_event[event_id] = kickoff
+        moved.append(event_id)
+    return moved
 
 
 def _bootstrap_state(config: Config, now: datetime) -> CollectorState:
@@ -84,7 +119,7 @@ def _tick(ctx: CollectorContext) -> None:
     )
     decision = decide_poll(
         now=now,
-        upcoming_kickoffs=ctx.upcoming_kickoffs,
+        upcoming_kickoffs=effective_kickoffs(ctx),
         remaining_credits=state.remaining_credits,
         period_end=period_end,
         last_poll_time=state.last_poll_time,
@@ -123,6 +158,7 @@ def _tick(ctx: CollectorContext) -> None:
         return
 
     snapshots = []
+    api_kickoffs: dict[str, datetime] = {}
     matched, unmatched, malformed = 0, 0, 0
     for event in response.events:
         try:
@@ -139,6 +175,11 @@ def _tick(ctx: CollectorContext) -> None:
             continue
 
         try:
+            api_kickoffs[match.event_id] = datetime.fromisoformat(event["commence_time"])
+        except (KeyError, TypeError, ValueError):
+            pass  # event_to_snapshots below reports the malformed event
+
+        try:
             snapshots.extend(event_to_snapshots(event, response.fetched_at, match))
             matched += 1
         except TransformError as exc:
@@ -147,6 +188,7 @@ def _tick(ctx: CollectorContext) -> None:
 
     if snapshots:
         ctx.store.write(snapshots)
+    refresh_kickoffs(ctx, api_kickoffs)
 
     log.info(
         "poll ok: wrote %d snapshots, matched=%d unmatched=%d malformed=%d credits_remaining=%s",

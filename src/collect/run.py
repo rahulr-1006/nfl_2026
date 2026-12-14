@@ -38,7 +38,14 @@ def build_context(config: Config) -> CollectorContext:
 
     schedule_index = build_schedule_index(schedule)
     name_to_abbr = dict(load_team_name_map(config.season, config.resolved_schedule_path))
-    upcoming_kickoffs = kickoffs_utc(schedule).tolist()
+    kickoffs = kickoffs_utc(schedule)
+    upcoming_kickoffs = kickoffs.tolist()
+    # Startup seed only: `scheduler.refresh_kickoffs` overwrites any game the
+    # Odds API reports at a different time, so a stale schedule cannot mistime
+    # the dense window for more than one poll.
+    kickoffs_by_event = {
+        gid: ko.to_pydatetime() for gid, ko in zip(schedule["game_id"], kickoffs, strict=True) if pd.notna(ko)
+    }
 
     return CollectorContext(
         config=config,
@@ -47,6 +54,7 @@ def build_context(config: Config) -> CollectorContext:
         schedule_index=schedule_index,
         name_to_abbr=name_to_abbr,
         upcoming_kickoffs=upcoming_kickoffs,
+        kickoffs_by_event=kickoffs_by_event,
     )
 
 

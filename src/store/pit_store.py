@@ -354,4 +354,40 @@ def kickoffs_from_store(store: PointInTimeStore, as_of: datetime | None = None) 
     df = store.read_as_of(as_of or datetime.now(UTC))
     if df.empty:
         return {}
-    return df.groupby("event_id")["event_start_time"].max().to_dict()
+    return latest_kickoffs(df).to_dict()
+
+
+def latest_kickoffs(df: pd.DataFrame) -> pd.Series:
+    """event_id -> `event_start_time` as reported by that event's MOST RECENT capture.
+
+    Neither the max nor the first row: a flexed game carries several kickoffs in
+    the store, and only the newest one is true. Measured 2026-12-14: 2026_14_KC_CIN
+    has rows saying 21:25 UTC (captured Aug-Sep, before the flex), 18:00 (Dec 3 ->
+    kickoff) and 18:02:49 (in-game captures; the Odds API rewrites commence_time
+    to the actual start). `max()` and the first row both said 21:25, so every
+    consumer treated the game as upcoming for 3h25m after it started -- the live
+    steam/middle scans alerted on in-game prices for 4 moved-earlier games. Same
+    rule as `bet_log._kickoff_for`, which already had it right for CLV closes.
+
+    Falls back to positional last row when there is no `capture_time` column.
+    """
+    if df.empty:
+        return pd.Series(dtype="datetime64[ns, UTC]", name="event_start_time")
+    ordered = df.sort_values("capture_time", kind="stable") if "capture_time" in df.columns else df
+    return ordered.drop_duplicates("event_id", keep="last").set_index("event_id")["event_start_time"]
+
+
+def drop_started_events(df: pd.DataFrame, as_of: datetime) -> pd.DataFrame:
+    """Every row of each event whose latest-capture kickoff is after `as_of`.
+
+    Narrows to candidate events with a cheap per-row compare first: an event
+    with no row whose kickoff is after `as_of` cannot have a latest one that is.
+    The monitor calls this on the full store every tick, so sorting all ~17M
+    rows to find ~15 upcoming events would cost seconds per scan.
+    """
+    if df.empty:
+        return df
+    candidates = df.loc[df["event_start_time"] > as_of, "event_id"].unique()
+    sub = df[df["event_id"].isin(candidates)]
+    kickoff = latest_kickoffs(sub)
+    return sub[sub["event_id"].isin(kickoff.index[kickoff > as_of])]

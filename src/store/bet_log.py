@@ -200,16 +200,34 @@ def to_backtest_bets(
     # Sigma is only needed for spread/total bets and is expensive on a cold cache.
     sigmas = _SigmaProvider(residual_stds)
 
+    # Slice the store once per event. Every helper below filters on the bet's
+    # event_id anyway, so handing it that event's rows changes no result -- but
+    # filtering the whole ~17M-row store ~5 times per bet made `clv-report`
+    # take 25+ minutes on 1,455 alert legs (measured 2026-12-14).
+    event_rows: dict[str, pd.DataFrame] = {}
+    grouped = snapshots.groupby("event_id", sort=False).indices if not snapshots.empty else {}
+    wanted = {b.event_id for b in bets}
+
+    def rows_for(event_id: str) -> pd.DataFrame:
+        if event_id not in event_rows:
+            idx = grouped.get(event_id)
+            event_rows[event_id] = snapshots.iloc[idx] if idx is not None else snapshots.iloc[0:0]
+        return event_rows[event_id]
+
+    if len(wanted) < len(grouped):
+        grouped = {k: v for k, v in grouped.items() if k in wanted}
+
     out: list[BacktestBet] = []
     for b in bets:
-        kickoff = _kickoff_for(snapshots, b.event_id)
-        entry_fair = _anchor_fair_for_bet(snapshots, b, anchor_book, b.placed_at, devig_method, sigmas)
+        ev = rows_for(b.event_id)
+        kickoff = _kickoff_for(ev, b.event_id)
+        entry_fair = _anchor_fair_for_bet(ev, b, anchor_book, b.placed_at, devig_method, sigmas)
 
         # Before kickoff, "the last quote before kickoff" is just the current
         # quote. Only report a close once the game has started.
         closed = kickoff is not None and kickoff <= now_bound
-        close_fair = _anchor_fair_for_bet(snapshots, b, anchor_book, kickoff, devig_method, sigmas) if closed else None
-        close_dec = _close_price_decimal(snapshots, b, kickoff) if closed else None
+        close_fair = _anchor_fair_for_bet(ev, b, anchor_book, kickoff, devig_method, sigmas) if closed else None
+        close_dec = _close_price_decimal(ev, b, kickoff) if closed else None
 
         out.append(BacktestBet(
             event_id=b.event_id,
@@ -339,7 +357,7 @@ def _fair_at(
         snapshots, book=book, market=bet.market, side=bet.side, as_of=as_of,
         devig_method=devig_method, player_name=bet.player_name,
         prop_stat=bet.prop_stat, line=bet.line,
-        # This frame is the whole store, not a per-event slice.
+        # The frame may be the whole store or a per-event slice; filter either way.
         event_id=bet.event_id,
     )
 
