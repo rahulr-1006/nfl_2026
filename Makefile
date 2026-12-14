@@ -252,3 +252,14 @@ props-service-status:
 
 clean:
 	rm -rf $(VENV) .pytest_cache **/__pycache__
+
+# --- wk15-18-prereg ---
+# Train run for preregistration_wk15-18.md: team_total_scan replayed on Weeks 1-14.
+# ~7 min on first run; CACHE=1 reuses data/analysis/team_total_replay_2026_wk1-14.parquet.
+.PHONY: train-wk15-18 prereg-score-wk15
+train-wk15-18:
+	$(PY) -m scripts.train_wk15_18 $(if $(CACHE),--cache,)
+
+# Date-blinded: WEEKS=holdout refuses before 2027-01-12 ET. As drafted it registers nothing.
+prereg-score-wk15:
+	$(PY) -m src.clv.prereg_score_wk15 --weeks $(or $(WEEKS),train)
