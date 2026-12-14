@@ -1,0 +1,744 @@
+{
+  "B1-slope": {
+    "n": 447,
+    "games": 268,
+    "slope": 0.01473887973172928,
+    "ci": [
+      -0.05735972672653421,
+      0.08279753984352323
+    ],
+    "p_one_sided_neg": 0.6556,
+    "se": 0.03590386895036493,
+    "bh_p": 0.6556,
+    "in_sample_2023": {
+      "n": 532,
+      "games": 281,
+      "slope": 0.008472463611474213,
+      "ci": [
+        -0.034135199340413515,
+        0.049856250689668036
+      ],
+      "p_one_sided_neg": 0.637,
+      "se": 0.02204570527982045
+    },
+    "recorded_at": "2026-12-14T07:05:32.645585+00:00"
+  },
+  "C1": {
+    "n_triggers": 182,
+    "trigger_games": 108,
+    "n_bets_before_close_join": 74,
+    "dropped_no_pinnacle_close_same_line": 0,
+    "dropped_bad_quote": 0,
+    "n": 74,
+    "games": 24,
+    "by_stat": {
+      "passing_tds": 41,
+      "passing_yards": 33
+    },
+    "by_side": {
+      "over": 38,
+      "under": 36
+    },
+    "close_ev": -0.04154410241478257,
+    "close_ev_ci": [
+      -0.05199303816633902,
+      -0.030369205313795142
+    ],
+    "p": 1.0,
+    "icc": 0.05177985780564442,
+    "mean_legs_per_game": 3.0833333333333335,
+    "deff": 1.1078747037617591,
+    "n_eff": 66.79455695552481,
+    "mde80_close_ev": 0.015445594894674196,
+    "larger_than_h1": false,
+    "median_entry_delay_min": 10.048122183333334,
+    "median_hours_to_kick": 9.276086280277777,
+    "settled": 72,
+    "realized_roi": -0.04591502318300319,
+    "realized_ci": [
+      -0.25373643411415686,
+      0.15480598724666772
+    ],
+    "null_p": 0.488,
+    "null_mean": -0.05020146432385293,
+    "opp_source": "real",
+    "bh_p": 1.0,
+    "recorded_at": "2026-12-14T07:08:37.525689+00:00"
+  },
+  "C3": {
+    "rows": [
+      {
+        "stat": "passing_tds",
+        "hours": "[0.0, 1.0)",
+        "contract_sides": 776,
+        "games": 189,
+        "mean_close_ev": -0.033638809659878866,
+        "ci_lo": -0.035005659749522966,
+        "ci_hi": -0.0323001117578109,
+        "share_positive": 0.15850515463917525
+      },
+      {
+        "stat": "passing_tds",
+        "hours": "[1.0, 3.0)",
+        "contract_sides": 788,
+        "games": 190,
+        "mean_close_ev": -0.03399887237295782,
+        "ci_lo": -0.0354991687575477,
+        "ci_hi": -0.03248756446067567,
+        "share_positive": 0.15736040609137056
+      },
+      {
+        "stat": "passing_tds",
+        "hours": "[3.0, 6.0)",
+        "contract_sides": 784,
+        "games": 190,
+        "mean_close_ev": -0.03396554314035622,
+        "ci_lo": -0.03536819478703793,
+        "ci_hi": -0.03257310167396522,
+        "share_positive": 0.15816326530612246
+      },
+      {
+        "stat": "passing_tds",
+        "hours": "[6.0, 12.0)",
+        "contract_sides": 782,
+        "games": 190,
+        "mean_close_ev": -0.03387916093240774,
+        "ci_lo": -0.03526649588169003,
+        "ci_hi": -0.032532189138817544,
+        "share_positive": 0.159846547314578
+      },
+      {
+        "stat": "passing_tds",
+        "hours": "[12.0, 24.0)",
+        "contract_sides": 778,
+        "games": 189,
+        "mean_close_ev": -0.033892124084959487,
+        "ci_lo": -0.03533185989776484,
+        "ci_hi": -0.03243487276149351,
+        "share_positive": 0.15938303341902313
+      },
+      {
+        "stat": "passing_tds",
+        "hours": "[24.0, 48.0)",
+        "contract_sides": 793,
+        "games": 191,
+        "mean_close_ev": -0.03545973141867742,
+        "ci_lo": -0.036971950546962604,
+        "ci_hi": -0.03399161405914493,
+        "share_positive": 0.15762925598991173
+      },
+      {
+        "stat": "passing_tds",
+        "hours": "[48.0, 96.0)",
+        "contract_sides": 786,
+        "games": 191,
+        "mean_close_ev": -0.03817728586805704,
+        "ci_lo": -0.03970057576434194,
+        "ci_hi": -0.03670959839327426,
+        "share_positive": 0.16666666666666666
+      },
+      {
+        "stat": "passing_tds",
+        "hours": "[96.0, inf)",
+        "contract_sides": 550,
+        "games": 143,
+        "mean_close_ev": -0.050498283774848975,
+        "ci_lo": -0.052064075053064506,
+        "ci_hi": -0.04896141602340133,
+        "share_positive": 0.15272727272727274
+      },
+      {
+        "stat": "passing_yards",
+        "hours": "[0.0, 1.0)",
+        "contract_sides": 652,
+        "games": 130,
+        "mean_close_ev": -0.05784805611844952,
+        "ci_lo": -0.058335184586981274,
+        "ci_hi": -0.05734719978859753,
+        "share_positive": 0.04447852760736196
+      },
+      {
+        "stat": "passing_yards",
+        "hours": "[1.0, 3.0)",
+        "contract_sides": 1050,
+        "games": 190,
+        "mean_close_ev": -0.05845287355341684,
+        "ci_lo": -0.05892019081997868,
+        "ci_hi": -0.05796486041420982,
+        "share_positive": 0.05047619047619047
+      },
+      {
+        "stat": "passing_yards",
+        "hours": "[3.0, 6.0)",
+        "contract_sides": 1084,
+        "games": 190,
+        "mean_close_ev": -0.05817478002347407,
+        "ci_lo": -0.05856537170600338,
+        "ci_hi": -0.057742789412649966,
+        "share_positive": 0.052583025830258305
+      },
+      {
+        "stat": "passing_yards",
+        "hours": "[6.0, 12.0)",
+        "contract_sides": 1162,
+        "games": 190,
+        "mean_close_ev": -0.05807046659121303,
+        "ci_lo": -0.05842830069025137,
+        "ci_hi": -0.057668467778302125,
+        "share_positive": 0.05679862306368331
+      },
+      {
+        "stat": "passing_yards",
+        "hours": "[12.0, 24.0)",
+        "contract_sides": 1116,
+        "games": 189,
+        "mean_close_ev": -0.0580367718337357,
+        "ci_lo": -0.05839609982570169,
+        "ci_hi": -0.057701438284545,
+        "share_positive": 0.06451612903225806
+      },
+      {
+        "stat": "passing_yards",
+        "hours": "[24.0, 48.0)",
+        "contract_sides": 1240,
+        "games": 191,
+        "mean_close_ev": -0.06045371441811557,
+        "ci_lo": -0.06087241994073859,
+        "ci_hi": -0.06005916820529386,
+        "share_positive": 0.06854838709677419
+      },
+      {
+        "stat": "passing_yards",
+        "hours": "[48.0, 96.0)",
+        "contract_sides": 1290,
+        "games": 191,
+        "mean_close_ev": -0.06008954058479262,
+        "ci_lo": -0.06039600308964187,
+        "ci_hi": -0.059776945113591835,
+        "share_positive": 0.06201550387596899
+      },
+      {
+        "stat": "passing_yards",
+        "hours": "[96.0, inf)",
+        "contract_sides": 660,
+        "games": 132,
+        "mean_close_ev": -0.05995925687284706,
+        "ci_lo": -0.060384592674950756,
+        "ci_hi": -0.05955931562803625,
+        "share_positive": 0.045454545454545456
+      },
+      {
+        "stat": "receiving_yards",
+        "hours": "[0.0, 1.0)",
+        "contract_sides": 3940,
+        "games": 131,
+        "mean_close_ev": -0.05599463015260741,
+        "ci_lo": -0.05636147357400927,
+        "ci_hi": -0.055657162816698386,
+        "share_positive": 0.04365482233502538
+      },
+      {
+        "stat": "receiving_yards",
+        "hours": "[1.0, 3.0)",
+        "contract_sides": 5972,
+        "games": 190,
+        "mean_close_ev": -0.05563267888736959,
+        "ci_lo": -0.055872974287196224,
+        "ci_hi": -0.05538391819190348,
+        "share_positive": 0.045880776959142666
+      },
+      {
+        "stat": "receiving_yards",
+        "hours": "[3.0, 6.0)",
+        "contract_sides": 6122,
+        "games": 190,
+        "mean_close_ev": -0.05546319428437544,
+        "ci_lo": -0.055735267500820536,
+        "ci_hi": -0.05518322211005969,
+        "share_positive": 0.052433845148644236
+      },
+      {
+        "stat": "receiving_yards",
+        "hours": "[6.0, 12.0)",
+        "contract_sides": 6310,
+        "games": 190,
+        "mean_close_ev": -0.05551069257767482,
+        "ci_lo": -0.05576033083774138,
+        "ci_hi": -0.05526820860506307,
+        "share_positive": 0.05435816164817749
+      },
+      {
+        "stat": "receiving_yards",
+        "hours": "[12.0, 24.0)",
+        "contract_sides": 6241,
+        "games": 189,
+        "mean_close_ev": -0.05571552022733084,
+        "ci_lo": -0.05596084944558248,
+        "ci_hi": -0.05546669071276773,
+        "share_positive": 0.05928537093414517
+      },
+      {
+        "stat": "receiving_yards",
+        "hours": "[24.0, 48.0)",
+        "contract_sides": 6401,
+        "games": 191,
+        "mean_close_ev": -0.05759364560161055,
+        "ci_lo": -0.05784059427990618,
+        "ci_hi": -0.05732936187482057,
+        "share_positive": 0.06514607092641775
+      },
+      {
+        "stat": "receiving_yards",
+        "hours": "[48.0, 96.0)",
+        "contract_sides": 5720,
+        "games": 191,
+        "mean_close_ev": -0.05784838332543822,
+        "ci_lo": -0.05809269944103108,
+        "ci_hi": -0.05760852362038301,
+        "share_positive": 0.06923076923076923
+      },
+      {
+        "stat": "receiving_yards",
+        "hours": "[96.0, inf)",
+        "contract_sides": 2120,
+        "games": 129,
+        "mean_close_ev": -0.05830608494816751,
+        "ci_lo": -0.05862555376259826,
+        "ci_hi": -0.05798472943289221,
+        "share_positive": 0.062264150943396226
+      },
+      {
+        "stat": "receptions",
+        "hours": "[0.0, 1.0)",
+        "contract_sides": 4556,
+        "games": 189,
+        "mean_close_ev": -0.04014382995279342,
+        "ci_lo": -0.04085778937220764,
+        "ci_hi": -0.03941531047780554,
+        "share_positive": 0.11194029850746269
+      },
+      {
+        "stat": "receptions",
+        "hours": "[1.0, 3.0)",
+        "contract_sides": 4685,
+        "games": 190,
+        "mean_close_ev": -0.04081373876380957,
+        "ci_lo": -0.04156738302880165,
+        "ci_hi": -0.04017540023777394,
+        "share_positive": 0.1255069370330843
+      },
+      {
+        "stat": "receptions",
+        "hours": "[3.0, 6.0)",
+        "contract_sides": 4690,
+        "games": 190,
+        "mean_close_ev": -0.04074246865073891,
+        "ci_lo": -0.04147550550873626,
+        "ci_hi": -0.04007734711067989,
+        "share_positive": 0.1466950959488273
+      },
+      {
+        "stat": "receptions",
+        "hours": "[6.0, 12.0)",
+        "contract_sides": 4682,
+        "games": 190,
+        "mean_close_ev": -0.04141290200902441,
+        "ci_lo": -0.04227406833828526,
+        "ci_hi": -0.040612545702704686,
+        "share_positive": 0.15933361811191799
+      },
+      {
+        "stat": "receptions",
+        "hours": "[12.0, 24.0)",
+        "contract_sides": 4539,
+        "games": 189,
+        "mean_close_ev": -0.04131798247162612,
+        "ci_lo": -0.042198661291679186,
+        "ci_hi": -0.040503742078636225,
+        "share_positive": 0.1740471469486671
+      },
+      {
+        "stat": "receptions",
+        "hours": "[24.0, 48.0)",
+        "contract_sides": 4445,
+        "games": 191,
+        "mean_close_ev": -0.0413210141523962,
+        "ci_lo": -0.04217843190066289,
+        "ci_hi": -0.04043880290479711,
+        "share_positive": 0.19640044994375702
+      },
+      {
+        "stat": "receptions",
+        "hours": "[48.0, 96.0)",
+        "contract_sides": 3987,
+        "games": 191,
+        "mean_close_ev": -0.04544578542897037,
+        "ci_lo": -0.046677377564433145,
+        "ci_hi": -0.04425601970444401,
+        "share_positive": 0.22422874341610233
+      },
+      {
+        "stat": "receptions",
+        "hours": "[96.0, inf)",
+        "contract_sides": 1856,
+        "games": 133,
+        "mean_close_ev": -0.05522471587816918,
+        "ci_lo": -0.057393392272254304,
+        "ci_hi": -0.053292764117980757,
+        "share_positive": 0.22198275862068967
+      }
+    ],
+    "recorded_at": "2026-12-14T07:08:39.625518+00:00"
+  },
+  "A2_screen": {
+    "F1 fav cover x fav RB1 rush over": {
+      "pooled_fit_lift": 1.2171122994652406,
+      "pooled_test_lift": 1.179743652065218,
+      "pooled_test_ci": [
+        1.1347743469529288,
+        1.2279951149445432
+      ],
+      "n_test": 1795,
+      "best_stratum": "spr<3/tot41-47",
+      "best_lift": 1.4361702127659572,
+      "best_ci": [
+        1.2672546736399408,
+        1.6467768919365497
+      ],
+      "transport": {
+        "points": 36,
+        "fails": 0,
+        "fail_share": 0.0,
+        "passes": true
+      },
+      "screen_pass": true,
+      "bh_p": 0.0,
+      "is_control": false
+    },
+    "F2 fav cover x dog QB att over": {
+      "pooled_fit_lift": 1.1428567474048446,
+      "pooled_test_lift": 1.1507840772014475,
+      "pooled_test_ci": [
+        1.102042078642547,
+        1.202880289197654
+      ],
+      "n_test": 1658,
+      "best_stratum": "spr<3/tot<41",
+      "best_lift": 1.5155279503105592,
+      "best_ci": [
+        1.1730769230769231,
+        2.0264015151515142
+      ],
+      "transport": {
+        "points": 36,
+        "fails": 0,
+        "fail_share": 0.0,
+        "passes": true
+      },
+      "screen_pass": true,
+      "bh_p": 0.135,
+      "is_control": false
+    },
+    "F3 team pts over x own QB pass TD over": {
+      "pooled_fit_lift": 1.366181410974244,
+      "pooled_test_lift": 1.3710328909405656,
+      "pooled_test_ci": [
+        1.3346113889318112,
+        1.4096533740169022
+      ],
+      "n_test": 3466,
+      "best_stratum": "spr>=7/tot<41",
+      "best_lift": 1.4619354838709677,
+      "best_ci": [
+        1.2648387896825395,
+        1.721603139773696
+      ],
+      "transport": {
+        "points": 36,
+        "fails": 0,
+        "fail_share": 0.0,
+        "passes": true
+      },
+      "screen_pass": true,
+      "bh_p": 0.0,
+      "is_control": false
+    },
+    "F4 both QB pass yds over": {
+      "pooled_fit_lift": 1.054590570719603,
+      "pooled_test_lift": 1.0472201872667748,
+      "pooled_test_ci": [
+        0.9998633953802475,
+        1.0930466764096718
+      ],
+      "n_test": 1671,
+      "best_stratum": "spr>=7/tot<41",
+      "best_lift": 1.5555555555555554,
+      "best_ci": [
+        1.2173136645962734,
+        2.0625000000000004
+      ],
+      "transport": {
+        "points": 36,
+        "fails": 0,
+        "fail_share": 0.0,
+        "passes": true
+      },
+      "screen_pass": true,
+      "bh_p": 0.054,
+      "is_control": false
+    },
+    "F5 RB1 rush over x own QB pass yds under": {
+      "pooled_fit_lift": 1.064605190502485,
+      "pooled_test_lift": 1.0447166897053002,
+      "pooled_test_ci": [
+        1.0110985661606853,
+        1.0779095406183705
+      ],
+      "n_test": 3511,
+      "best_stratum": "spr3-6.5/tot<41",
+      "best_lift": 1.0957692307692308,
+      "best_ci": [
+        0.9891493247294185,
+        1.215066405161455
+      ],
+      "transport": {
+        "points": 36,
+        "fails": 0,
+        "fail_share": 0.0,
+        "passes": true
+      },
+      "screen_pass": false,
+      "bh_p": 1.0,
+      "is_control": false
+    },
+    "F6 WR1 x WR2 rec yds over": {
+      "pooled_fit_lift": 1.0077312,
+      "pooled_test_lift": 0.9961852861035423,
+      "pooled_test_ci": [
+        0.96294132500496,
+        1.02850365046363
+      ],
+      "n_test": 3670,
+      "best_stratum": "spr>=7/tot>47",
+      "best_lift": 1.0660926319100417,
+      "best_ci": [
+        0.9570996720402116,
+        1.1809746389915334
+      ],
+      "transport": {
+        "points": 36,
+        "fails": 0,
+        "fail_share": 0.0,
+        "passes": true
+      },
+      "screen_pass": false,
+      "bh_p": 1.0,
+      "is_control": false
+    },
+    "F7 team pts over x RB1 anytime TD": {
+      "pooled_fit_lift": 1.3343808090643534,
+      "pooled_test_lift": 1.3312635607204297,
+      "pooled_test_ci": [
+        1.2914009975705034,
+        1.3711301726438159
+      ],
+      "n_test": 3639,
+      "best_stratum": "spr>=7/tot>47",
+      "best_lift": 1.4370262390670554,
+      "best_ci": [
+        1.3086720584240352,
+        1.5851344870558013
+      ],
+      "transport": {
+        "points": 3,
+        "fails": 2,
+        "fail_share": 0.6666666666666666,
+        "passes": false
+      },
+      "screen_pass": false,
+      "bh_p": 0.0,
+      "is_control": false
+    },
+    "C-a QB pass yds x RB1 rush yds (ctrl ~1)": {
+      "pooled_fit_lift": 0.934878587196468,
+      "pooled_test_lift": 0.9553087753799534,
+      "pooled_test_ci": [
+        0.9225384917363797,
+        0.9886768037730383
+      ],
+      "n_test": 3511,
+      "best_stratum": "spr>=7/tot<41",
+      "best_lift": 1.1886792452830188,
+      "best_ci": [
+        0.9716913746630728,
+        1.416707516339869
+      ],
+      "transport": {
+        "points": 36,
+        "fails": 0,
+        "fail_share": 0.0,
+        "passes": true
+      },
+      "screen_pass": false,
+      "bh_p": 1.0,
+      "is_control": true
+    },
+    "C-b fav cover x game over (ctrl ~1)": {
+      "pooled_fit_lift": 1.0025313882909432,
+      "pooled_test_lift": 0.9798206278026906,
+      "pooled_test_ci": [
+        0.9353801884891548,
+        1.026471413418084
+      ],
+      "n_test": 1784,
+      "best_stratum": "spr<3/tot>47",
+      "best_lift": 1.029057700290577,
+      "best_ci": [
+        0.8701298701298702,
+        1.1954140440835064
+      ],
+      "transport": {
+        "points": 36,
+        "fails": 0,
+        "fail_share": 0.0,
+        "passes": true
+      },
+      "screen_pass": false,
+      "bh_p": 1.0,
+      "is_control": true
+    },
+    "C+ QB pass yds x WR1 rec yds (ctrl +)": {
+      "pooled_fit_lift": 1.2782823143278539,
+      "pooled_test_lift": 1.2768618533257532,
+      "pooled_test_ci": [
+        1.2418499335849367,
+        1.3115822958832744
+      ],
+      "n_test": 3518,
+      "best_stratum": "spr>=7/tot<41",
+      "best_lift": 1.537878787878788,
+      "best_ci": [
+        1.300902095560408,
+        1.8436896662387672
+      ],
+      "transport": {
+        "points": 36,
+        "fails": 0,
+        "fail_share": 0.0,
+        "passes": true
+      },
+      "screen_pass": true,
+      "bh_p": 0.0,
+      "is_control": true
+    },
+    "recorded_at": "2026-12-14T07:13:37.329049+00:00"
+  },
+  "A2_planted_F1": {
+    "rows": [
+      {
+        "planted_lift": 1.0,
+        "n": 1795,
+        "mean_recovered": 1.000622950779014,
+        "ci_coverage": 0.92,
+        "share_clearing_screen": 0.0
+      },
+      {
+        "planted_lift": 1.13,
+        "n": 1795,
+        "mean_recovered": 1.1339339834623836,
+        "ci_coverage": 0.97,
+        "share_clearing_screen": 0.59
+      },
+      {
+        "planted_lift": 1.18,
+        "n": 1795,
+        "mean_recovered": 1.1812350261159417,
+        "ci_coverage": 1.0,
+        "share_clearing_screen": 1.0
+      },
+      {
+        "planted_lift": 1.37,
+        "n": 1795,
+        "mean_recovered": 1.3698604545612374,
+        "ci_coverage": 0.98,
+        "share_clearing_screen": 1.0
+      }
+    ],
+    "recorded_at": "2026-12-14T07:15:42.740692+00:00"
+  },
+  "A2_planted_F3": {
+    "rows": [
+      {
+        "planted_lift": 1.0,
+        "n": 3466,
+        "mean_recovered": 0.9989959607616851,
+        "ci_coverage": 0.94,
+        "share_clearing_screen": 0.0
+      },
+      {
+        "planted_lift": 1.13,
+        "n": 3466,
+        "mean_recovered": 1.129786497403347,
+        "ci_coverage": 0.96,
+        "share_clearing_screen": 0.49
+      },
+      {
+        "planted_lift": 1.18,
+        "n": 3466,
+        "mean_recovered": 1.1806347374495096,
+        "ci_coverage": 0.96,
+        "share_clearing_screen": 1.0
+      },
+      {
+        "planted_lift": 1.37,
+        "n": 3466,
+        "mean_recovered": 1.369394114252741,
+        "ci_coverage": 0.99,
+        "share_clearing_screen": 1.0
+      }
+    ],
+    "recorded_at": "2026-12-14T07:16:43.736468+00:00"
+  },
+  "BH_family": {
+    "m": 9,
+    "tests": {
+      "B1-slope": {
+        "p": 0.6556,
+        "reject": false
+      },
+      "C1": {
+        "p": 1.0,
+        "reject": false
+      },
+      "A2 F1 fav cover x fav RB1 rush over": {
+        "p": 0.0005,
+        "reject": true
+      },
+      "A2 F2 fav cover x dog QB att over": {
+        "p": 0.135,
+        "reject": false
+      },
+      "A2 F3 team pts over x own QB pass TD over": {
+        "p": 0.0005,
+        "reject": true
+      },
+      "A2 F4 both QB pass yds over": {
+        "p": 0.054,
+        "reject": false
+      },
+      "A2 F5 RB1 rush over x own QB pass yds under": {
+        "p": 1.0,
+        "reject": false
+      },
+      "A2 F6 WR1 x WR2 rec yds over": {
+        "p": 1.0,
+        "reject": false
+      },
+      "A2 F7 team pts over x RB1 anytime TD": {
+        "p": 0.0005,
+        "reject": true
+      }
+    },
+    "recorded_at": "2026-12-14T07:16:59.781221+00:00"
+  }
+}
