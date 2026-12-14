@@ -44,8 +44,8 @@ correction. Most failed, and the failures produced the project's main design rul
 |---|---|
 | ✅ Survives | **Team Elo** beats an EPA-only win-probability model and closes ~57% of the gap to the market. It is the only model comparison that survives Benjamini–Hochberg correction. |
 | ✅ Survives | **Cross-book prop arbitrage**: 65 real spots across 5 books in 2024, present in 14–15 of 15 weeks, traced to systematic vig skew. |
-| ✅ Survives | **Team-total props**: an underdog-bucket edge that survives a chi-square test, a permutation test and an out-of-sample split (passing +7.1% realized). |
-| ❌ Null | **Prop EV vs. Pinnacle**: no detectable edge on 6,812 real 2024 bets (49.85% win rate). |
+| ✅ Survives | **Team-total props**: an underdog-bucket edge that survives a chi-square test, a permutation test and an out-of-sample split. The bet is a same-game parlay no book quotes, so its +7.1% (passing) is the lift net of two legs of vig, not a graded bet. |
+| ❌ Null | **Prop EV vs. Pinnacle**: no detectable edge on 823 real 2024 bets at a 2% EV threshold (48.0% win rate, +0.9% return, 95% CI −6.2% to +8.2%), reproduced bet for bet by the point-in-time backtester. |
 | ❌ Null | **Feature engineering**: 7 consecutive attempts to improve the moneyline model failed, including garbage-time filtering, weather, rest/travel and game-level player Elo. QB Elo improves Brier but doesn't survive correction. |
 | ❌ Null | **Devig method choice**: no method beats another on 2,733 games, so Shin stays the default on theory. |
 

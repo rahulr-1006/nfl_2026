@@ -110,9 +110,9 @@ since retired, and `demo_pipeline.py`).
 | `middle_scan.py` / `steam_scan.py` | — | **LIVE / MANUAL** | Manual `make` targets. No service, no track record. |
 | `props_ev_backtest.py` | 1 | **LIVE** | Now also powers live props scanning. |
 | `correlated_props.py` | 0 | **MANUAL** | 11 public fns, 2 notebooks. `price_bucket_bet` is the gated entrypoint **no live scanner calls**. |
-| `team_total_props.py` | 0 | **UNDECIDED** | Validated edge, **not wired to anything**. Edge figures here previously read +6.6%/+14.1%; those came from the TRAIN fit and were corrected 2026-09-04 to the realized out-of-sample values (**rushing +2.8%, passing +7.1%** at 6.54% vig — only passing/underdog clears the 3% threshold). |
+| `team_total_props.py` | 0 | **UNDECIDED** | Validated edge, **not wired to anything**. Edge figures here previously read +6.6%/+14.1%; those came from the TRAIN fit and were corrected 2026-09-04 to the out-of-sample lifts net of vig (**rushing +2.8%, passing +7.1%** at 6.54% vig — only passing/underdog clears the 3% threshold). These are `lift/(1+vig)^2 − 1`, not graded bets: the bet is a same-game parlay no collected book quotes, so it can't run through `BacktestEngine` (checked 2026-11-23). |
 | `validation.py` | 0 | **MANUAL** | Leakage/FDR toolkit, used by 3 notebooks. Should be a hard dependency of any future claim. |
-| `evaluation.py` | 0 | **MANUAL** | Bettability metrics: threshold sweep, `proportion_bet`, bootstrap CIs, random-side null. Reproduced the props-EV null on 6,812 real bets. Any future edge claim should pass `evaluate_strategy`. |
+| `evaluation.py` | 0 | **MANUAL** | Bettability metrics: threshold sweep, `proportion_bet`, bootstrap CIs, random-side null. Reproduced the props-EV null on 6,812 bets in an ad-hoc 2023–24 run with no committed script (may include store duplicates). The reproducible figure is 823 deduped 2024 bets at 2% (+0.93%, CI −6.2% to +8.2%), `scripts/engine_props_ev_repro.py`. Any future edge claim should pass `evaluate_strategy`. |
 | `pinnacle_lag.py` | 1 | **LIVE** | 2026-10-04. Pre-registered H1/H1b: soft-book prop prices vs Pinnacle's devigged fair, scored on **closing EV** (`clv_probability` can't see the price paid). Frozen params live in `signal/prereg_scan.py`. `evaluation.random_bet_benchmark`'s opposite-side pricing bug (null mean ≈ price/2 − 1) was fixed 2026-10-13; pass `opposite_price_decimal` for a real-price null. |
 | `synthetic_market.py` | 0 | **RESEARCH** | Simulator for CLV validation. |
 | `clv_portfolio.py` | 0 | **MANUAL** | Built 2026-08-23; reporting layer, no live caller yet. |
@@ -203,8 +203,8 @@ the outcome every time:
 
 | Shape | Requires | Track record |
 |---|---|---|
-| **Probability estimation** | out-predicting Pinnacle | props EV (null on 6,812 bets), prop projection (worse than base rate), moneyline model (**0 for 7**) |
-| **Structural exploitation** | no probability estimate at all | props arb (65 real spots), correlated/team-total props (validated buckets), middling & steam (live-validated) |
+| **Probability estimation** | out-predicting Pinnacle | props EV (null on 823 deduped 2024 bets), prop projection (worse than base rate), moneyline model (**0 for 7**) |
+| **Structural exploitation** | no probability estimate at all | props arb (65 real 2024 spots; live wks 1–4 +1.2% [+0.8, +1.6] closing EV), correlated/team-total props (validated buckets, no quoted contract), middling (live +3.2%, CI spans 0, 5 games) & steam (live **−3.4%** [−5.8, −0.9], reliably negative) |
 
 The first shape must find >4.7% of edge before breaking even; nothing built here has
 supplied meaningfully more than zero. The second shape sidesteps the question — two
